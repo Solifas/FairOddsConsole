@@ -2,8 +2,7 @@ using FairOddsConsole.Domain.Models;
 using FairOddsConsole.Infrastructure;
 using FairOddsConsole.Services;
 
-//var apiKey = "9d4f4fbbe8b174c928ba25a54e476137";
-var apiKey = "995a0d2b8fd2234076e2586965349a64";
+var apiKey = Environment.GetEnvironmentVariable("API_FOOTBALL_KEY");
 if (string.IsNullOrWhiteSpace(apiKey))
 {
     Console.WriteLine("API_FOOTBALL_KEY environment variable not set. Please provide your API-Football key.");
