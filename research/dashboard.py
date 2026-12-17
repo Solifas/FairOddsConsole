@@ -1,7 +1,8 @@
 """Run python3 research/dashboard.py prices/*.csv goaldata/*.csv and open FairOdds.html.
 For 2026/27 goals include E0, SP1, F1, I1, D1 CSVs from JanisJoo/voorspellingsbot
 data/fd/2627_*.csv at c71e5e2816644f99525fabc02dd43cf29e3eebb7.
-Without files, download the five seasons using the existing free_data loader.
+Without files, download historical seasons. Refresh upcoming.csv and include current
+completed results when regenerating the upcoming page.
 """
 import json
 import sys
@@ -14,6 +15,8 @@ from free_data import download
 from ratings import build_ratings
 from strength import predict
 from goals import build_goals
+from upcoming import forecasts, SAST
+from datetime import datetime
 
 
 def build(files):
@@ -36,6 +39,10 @@ def build(files):
     goals = Path(__file__).with_name("goal_view.js").read_text(encoding="utf8")
     packed_goals = json.dumps(goal_data, separators=(",", ":")).replace("<", r"\u003c")
     template = template.replace("/*GOAL_VIEW*/", goals.replace("/*GOAL_DATA*/{}", packed_goals))
+    future = forecasts(all_matches, datetime.now(SAST).date())
+    landing = Path(__file__).with_name("upcoming_view.js").read_text(encoding="utf8")
+    encoded = json.dumps(future, separators=(",", ":")).replace("<", r"\u003c")
+    template = template.replace("/*UPCOMING_VIEW*/", landing.replace("/*UPCOMING_DATA*/{}", encoded))
     engine = Path(__file__).with_name("strategy.js").read_text(encoding="utf8")
     template = template.replace("/*STRATEGY*/", engine)
     info, _ = build_ratings(matches)
