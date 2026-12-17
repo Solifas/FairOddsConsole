@@ -77,12 +77,14 @@ def decay_weight(days, half_life):
 
 
 def evaluate(matches, warmup=100, *, half_life=None, adjust=False, rho=0., elo=False,
-             k=20, home_bonus=60, training_goals=None):
+             k=20, home_bonus=60, training_goals=None, include_rates=False):
     """Optional calendar-day decay and opponent-weighted game counts.
 
     Keep raw fixture counts for eligibility. Each venue record stores two
     exposures and two goal totals in home-goals, away-goals order.
     """
+    if include_rates and elo:
+        raise ValueError("Elo has no goal rates")
     decay_weight(0, half_life)
     if elo and (rho or half_life or adjust):
         raise ValueError("Elo is an independent benchmark")
@@ -123,7 +125,8 @@ def evaluate(matches, warmup=100, *, half_life=None, adjust=False, rho=0., elo=F
             inverse = [1 / o for o in odds]
             market = [p / sum(inverse) for p in inverse]
             actual = 0 if h > a else 1 if h == a else 2
-            yield day, div, home, away, model, market, actual
+            row = day, div, home, away, model, market, actual
+            yield (*row, rates) if include_rates else row
 
         for team, change in updates.items():
             ratings[team] += change
