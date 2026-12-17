@@ -51,34 +51,60 @@ def forecast(home_rate, away_rate):
     return [p / sum(probs) for p in probs]
 
 
-def evaluate(matches, warmup=100):
-    # Each record stores games, home goals and away goals.
-    stats = defaultdict(lambda: [0, 0, 0])
+def decay_weight(days, half_life):
+    if half_life is None:
+        return 1.0
+    if not math.isfinite(half_life) or half_life <= 0:
+        raise ValueError("half_life must be positive and finite")
+    return 2 ** (-days / half_life)
+
+
+def evaluate(matches, warmup=100, *, half_life=None, adjust=False):
+    """Optional calendar-day decay and opponent-weighted game counts.
+
+    Keep raw fixture counts for eligibility. Each venue record stores two
+    exposures and two goal totals in home-goals, away-goals order.
+    """
+    decay_weight(0, half_life)
+    totals = defaultdict(lambda: [0, 0, 0])
+    teams = defaultdict(lambda: [0., 0., 0., 0.])
+    last = {}
     for day, batch in groupby(sorted(matches), key=lambda m: m[0]):
-        fixtures = list(batch)
-        for _, div, home, away, h, a, odds in fixtures:
-            n, hg, ag = stats[div]
+        pending = []
+        for _, div, home, away, h, a, odds in batch:
+            n, hg, ag = totals[div]
+            bases = ((hg + 1) / (n + 1), (ag + 1) / (n + 1))
+            keys = ((div, "H", home), (div, "A", away))
+            strengths = []
+            for key in keys:
+                record = teams[key]
+                if half_life is not None and key in last:
+                    weight = decay_weight((day - last[key]).days, half_life)
+                    record[:] = [v * weight for v in record]
+                last[key] = day
+                strengths.append(tuple(
+                    (record[i + 2] + 10 * base) / (record[i] + 10) / base
+                    for i, base in enumerate(bases)))
+            pending.append((div, keys, strengths, h, a))
             if n < warmup or not all(math.isfinite(o) and o > 1 for o in odds):
                 continue
-            base_h, base_a = (hg + 1) / (n + 1), (ag + 1) / (n + 1)
-            nh, scored, conceded = stats[div, "H", home]
-            na, allowed, made = stats[div, "A", away]
-            # Shrink each venue-specific rate toward ten league-average games.
-            def rate(base, x, y):
-                return ((x + 10 * base) / (nh + 10)
-                        * (y + 10 * base) / (na + 10) / base)
-            model = forecast(rate(base_h, scored, allowed), rate(base_a, conceded, made))
+            model = forecast(*(b * x * y for b, x, y in zip(bases, *strengths)))
             inverse = [1 / o for o in odds]
             market = [p / sum(inverse) for p in inverse]
             actual = 0 if h > a else 1 if h == a else 2
             yield day, div, home, away, model, market, actual
-        # No result updates until every prediction for this day is frozen.
-        for _, div, home, away, h, a, _ in fixtures:
-            for key in (div, (div, "H", home), (div, "A", away)):
-                s = stats[key]
-                s[0] += 1
-                s[1] += h
-                s[2] += a
+
+        for div, keys, strengths, h, a in pending:
+            totals[div][0] += 1
+            totals[div][1] += h
+            totals[div][2] += a
+            for key, opponent in zip(keys, reversed(strengths)):
+                record = teams[key]
+                # Facing a strong attack increases expected goals conceded.
+                # Facing a tight defence reduces expected goals scored.
+                for i, goals in enumerate((h, a)):
+                    record[i] += opponent[i] if adjust else 1
+                    record[i + 2] += goals
 
 
 def main():
