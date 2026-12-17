@@ -37,17 +37,24 @@ button:disabled{opacity:.45;cursor:default}
 #teams svg{display:block;width:100%;max-height:215px}
 #teams p{margin:10px 0;font-size:14px}
 @media(max-width:850px){.tabs,#clubFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.tabs button{padding:8px 0}.tabs button[aria-selected=true]{background:#def3e6}#teams section{padding:12px}}
+#goals section{padding:18px;background:white;border:1px solid #dbe3de;border-radius:16px;margin:14px 0}
+#goalControls{display:grid;grid-template-columns:1fr 1.3fr 1.4fr 2.4fr;gap:10px}
+#goalControls label{min-width:0}#goals p{font-size:14px;margin:12px 0}
+#goals details{margin-top:16px}#goals .stats div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:930px){#goalControls{grid-template-columns:1fr 1fr}#goalControls label:last-child{grid-column:1/-1}#goals section{padding:12px}.tabs{flex-wrap:wrap}}
 </style>
-<header><nav><strong><i>◒</i> Fair<i>Odds</i></strong><span>2025/26 &nbsp; · &nbsp; Historical replay</span></nav></header>
-<main><div class=tabs role=tablist><button role=tab aria-selected=true id=tab-explorer>Match Explorer</button><button role=tab id=tab-teams>Team Ratings</button><button role=tab id=tab-lab>Strategy Lab</button><button role=tab id=tab-analytics>Performance Analytics</button></div><div id=explorer><h1>Match explorer</h1><p>Choose a match to see the chances of a home win, draw or away win.</p>
+<header><nav><strong><i>◒</i> Fair<i>Odds</i></strong><span>Historical replay</span></nav></header>
+<main><div class=tabs role=tablist><button role=tab aria-selected=true id=tab-explorer>Match Explorer</button><button role=tab id=tab-goals>Goals Analysis</button><button role=tab id=tab-teams>Team Ratings</button><button role=tab id=tab-lab>Strategy Lab</button><button role=tab id=tab-analytics>Performance Analytics</button></div><div id=explorer><h1>Match explorer</h1><p>2025/26 · Choose a match to see the chances of a home win, draw or away win.</p>
 <label>Forecast model<select id=forecast style="margin-bottom:14px"></select></label><div class=grid><aside><section><div class=line><h2>Matches</h2><small id=count></small></div>
 <select aria-label="League" id=league><option value="">All leagues</option></select>
 <input type=search placeholder="Search teams" aria-label="Search teams" id=search></section><div id=list></div></aside><article id=card></article></div>
-</div><div id=teams hidden><h1>Team ratings</h1>
-<p>Advanced experimental ratings. For the simpler points-based model, open Match Explorer.</p>
+</div><div id=goals hidden><h1>Goals analysis</h1><p>Choose a fixture for the forecast. Scroll down for historical accuracy and simulated returns.</p>
+<section id=goalControls><label>Season<select id=gSeason></select></label><label>League<select id=gLeague><option value="">All leagues</option></select></label><label>Team<select id=gTeam></select></label><label>Fixture<select id=gMatch></select></label></section><div id=goalPanel></div></div>
+<div id=teams hidden><h1>Team ratings</h1>
+<p>2025/26 · Advanced experimental ratings. For the simpler points-based model, open Match Explorer.</p>
 <section id=clubFilters><label>League<select id=clubLeague></select></label><label>Club<select id=club></select></label><label>Venue<select id=venue><option value=overall>Overall</option><option value=home>Home</option><option value=away>Away</option></select></label><label>Rating after match<select id=after></select></label></section>
 <div id=teamPanel></div></div>
-<div id=lab hidden><h1>Strategy Lab</h1><p>Replay full-time results with one simulated unit per match. Change a filter to recalculate.</p>
+<div id=lab hidden><h1>Strategy Lab</h1><p>2025/26 · Replay full-time results with one simulated unit per match. Change a filter to recalculate.</p>
 <section><div class=line><h2>Replay settings</h2><button id=reset>Reset filters</button></div>
 <form id=controls>
 <label>From<input id=start type=date value=2025-09-01 required></label>
@@ -131,7 +138,7 @@ function nameResult(){return x===y?'Draw':name(x>y?h:a)+' won'}
 $('show').onclick=()=>{shown=!shown;reveal()};reveal()
 }
 $('search').oninput=filter;$('league').onchange=filter;filter()
-const views=['explorer','teams','lab','analytics']
+const views=['explorer','goals','teams','lab','analytics']
 function view(id){
  for(const tab of views){
    $(tab).hidden=id!==tab
@@ -215,4 +222,5 @@ $('agree').onchange=update
 $('reset').onclick=()=>{$('controls').reset();$('agree').checked=false;update()}
 update()
 /*TEAM_VIEW*/
+/*GOAL_VIEW*/
 </script></html>
