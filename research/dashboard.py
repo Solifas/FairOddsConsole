@@ -1,4 +1,6 @@
-"""Run python3 research/dashboard.py prices/*.csv and open FairOdds.html.
+"""Run python3 research/dashboard.py prices/*.csv goaldata/*.csv and open FairOdds.html.
+For 2026/27 goals include E0, SP1, F1, I1, D1 CSVs from JanisJoo/voorspellingsbot
+data/fd/2627_*.csv at c71e5e2816644f99525fabc02dd43cf29e3eebb7.
 Without files, download the five seasons using the existing free_data loader.
 """
 import json
@@ -11,12 +13,14 @@ from backtest import evaluate, read_matches
 from free_data import download
 from ratings import build_ratings
 from strength import predict
+from goals import build_goals
 
 
 def build(files):
-    matches = sorted(read_matches(files))
-    if any(m[0] >= date(2026, 7, 1) for m in matches):
-        raise ValueError("Reserved season")
+    files = list(files)
+    all_matches = sorted(read_matches(files))
+    matches = [m for m in all_matches if m[0] < date(2026,7,1)]
+    goal_data = build_goals(all_matches, files)
     raw = {m[:4]: m[4:] for m in matches}
     strengths = predict(matches)
     rows = []
@@ -29,6 +33,9 @@ def build(files):
     if not rows:
         raise ValueError("Include 2025/26 and earlier training data")
     template = Path(__file__).with_name("dashboard.html").read_text(encoding="utf8")
+    goals = Path(__file__).with_name("goal_view.js").read_text(encoding="utf8")
+    packed_goals = json.dumps(goal_data, separators=(",", ":")).replace("<", r"\u003c")
+    template = template.replace("/*GOAL_VIEW*/", goals.replace("/*GOAL_DATA*/{}", packed_goals))
     engine = Path(__file__).with_name("strategy.js").read_text(encoding="utf8")
     template = template.replace("/*STRATEGY*/", engine)
     info, _ = build_ratings(matches)
