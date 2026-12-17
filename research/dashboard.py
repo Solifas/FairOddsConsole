@@ -26,6 +26,8 @@ def build(files):
     if not rows:
         raise ValueError("Include 2025/26 and earlier training data")
     template = Path(__file__).with_name("dashboard.html").read_text(encoding="utf8")
+    engine = Path(__file__).with_name("strategy.js").read_text(encoding="utf8")
+    template = template.replace("/*STRATEGY*/", engine)
     payload = json.dumps(rows, separators=(",", ":")).replace("<", r"\u003c")
     Path("FairOdds.html").write_text(template.replace("/*DATA*/[]", payload), encoding="utf8")
     print("FairOdds.html generated with", len(rows), "matches")
