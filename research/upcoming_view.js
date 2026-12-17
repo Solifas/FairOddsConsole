@@ -24,11 +24,50 @@ function fixtureCard(row,k){
  <div class=scroll>${table(['Market','Outcome','Chance','Fair odds'],[detail])}</div>
  <p>League results through ${day(slate.through[l])}. Home is the first team listed.</p></details></article>`
 }
+function rankUpcoming(rows,k,now){
+ return rows.flatMap((r,index)=>{
+  if(Date.parse(r[0])<=now)return []
+  const [labels,values]=pricesFor(r,k)
+  const prob=Math.max(...values),side=values.indexOf(prob)
+  let outcome=labels[side]
+  if(!k) outcome=side===1?'Draw':name(r[side===0?2:3])+' win'
+  else if(k>5) outcome=marketNames[k]+' · '+outcome
+  return [{r,index,prob,outcome}]
+ }).sort((a,b)=>b.prob-a.prob||a.index-b.index)
+}
+let expandedRanks=false
+function displayRanks(rows,k,now){
+ const ranked=rankUpcoming(rows,k,now)
+ const shown=expandedRanks?ranked:ranked.slice(0,5)
+ $('rankTitle').textContent=marketNames[k]+' · '+ranked.length+' upcoming'
+ $('rankList').innerHTML=shown.map(({r,index,prob,outcome},i)=>`
+ <button class=rankRow data-match="${index}">
+ <span class=rankNo>${i+1}</span>
+ <span class=rankMatch><b>${esc(name(r[2]))} vs ${esc(name(r[3]))}</b>
+ <small>${leagues[r[1]]} · ${day(r[0].slice(0,10))} · ${r[0].slice(11,16)} SAST</small></span>
+ <span class=rankOutcome>${esc(outcome)}</span>
+ <span class=rankChance>${(100*prob).toFixed(2)}%<span><i style="width:${100*prob}%"></i></span></span>
+ <span class=rankOdds>${(1/prob).toFixed(2)}</span><span aria-hidden=true>›</span></button>`).join('')||
+ '<p style="padding:15px">No upcoming matches for these filters. Past kickoffs are excluded from the ranking.</p>'
+ $('rankMore').hidden=ranked.length<=5
+ $('rankMore').textContent=expandedRanks?'Show top 5':'Show all '+ranked.length+' ranked matches'
+ $('rankMore').onclick=()=>{expandedRanks=!expandedRanks;displayRanks(rows,k,Date.now())}
+ $('rankList').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+  const target=$('uCards').querySelectorAll('article')[Number(btn.dataset.match)]
+  target.querySelector('details').open=true
+  target.querySelector('summary').focus({preventScroll:true})
+  target.scrollIntoView({block:'start'})
+ })
+}
+
 function renderUpcoming(){
+ expandedRanks=false
+ const now=Date.now()
  const k=Number($('uMarket').value),q=$('uSearch').value.toLowerCase().trim()
- const rows=slate.rows.filter(r=>($('uAll').checked||Date.parse(r[0])>Date.now())&&
+ const rows=slate.rows.filter(r=>($('uAll').checked||Date.parse(r[0])>now)&&
   (!$('uLeague').value||r[1]===$('uLeague').value)&&
   [r[2],r[3],name(r[2]),name(r[3])].some(t=>t.toLowerCase().includes(q)))
+ displayRanks(rows,k,now)
  $('uCount').textContent=rows.length+' matches · '+marketNames[k]
  let last='',content=''
  for(const r of rows){
