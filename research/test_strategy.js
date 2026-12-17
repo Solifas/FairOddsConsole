@@ -30,3 +30,6 @@ for(const model of ['dc','elo','blend']){
   assert.ok(r.n>0 && r.bets.every(b=>b.i===0 && b.prob>=.4 && b.prob<=.7))
 }
 console.log('Replay checks passed',original.n,original.total,original.drawdown,context.roiInterval(original.days))
+const simple = run({model:'simple',rule:'top'})
+assert.deepEqual([simple.n,simple.wins,simple.total],[1559,757,-12790])
+assert.ok(simple.bets.every(b=>b.i!==1))
