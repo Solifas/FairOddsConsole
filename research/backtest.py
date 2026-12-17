@@ -42,13 +42,30 @@ def poisson(rate):
     raise ValueError("Check goal rates")
 
 
-def forecast(home_rate, away_rate):
+def forecast(home_rate, away_rate, rho=0.):
     probs = [0., 0., 0.]
     away = poisson(away_rate)
     for i, p in enumerate(poisson(home_rate)):
         for j, q in enumerate(away):
             probs[0 if i > j else 1 if i == j else 2] += p * q
+    # Dixon-Coles changes only 00, 01, 10, 11. Their signed changes
+    # have equal magnitude, so aggregate directly into H/D/A.
+    if rho:
+        if min(1-home_rate*away_rate*rho, 1+home_rate*rho,
+               1+away_rate*rho, 1-rho) < 0 or not math.isfinite(rho):
+            raise ValueError("Invalid Dixon-Coles factor")
+        delta = rho * home_rate * away_rate * math.exp(-home_rate-away_rate)
+        probs[0] += delta
+        probs[1] -= 2 * delta
+        probs[2] += delta
     return [p / sum(probs) for p in probs]
+
+
+def elo_probs(gap):
+    """Davidson draw extension. Gap includes the home advantage."""
+    ratio = 10 ** (gap / 400)
+    weights = [ratio, 0.7 * math.sqrt(ratio), 1.]
+    return [w / sum(weights) for w in weights]
 
 
 def decay_weight(days, half_life):
@@ -59,18 +76,22 @@ def decay_weight(days, half_life):
     return 2 ** (-days / half_life)
 
 
-def evaluate(matches, warmup=100, *, half_life=None, adjust=False):
+def evaluate(matches, warmup=100, *, half_life=None, adjust=False, rho=0., elo=False):
     """Optional calendar-day decay and opponent-weighted game counts.
 
     Keep raw fixture counts for eligibility. Each venue record stores two
     exposures and two goal totals in home-goals, away-goals order.
     """
     decay_weight(0, half_life)
+    if elo and (rho or half_life or adjust):
+        raise ValueError("Elo is an independent benchmark")
+    ratings = defaultdict(float)
     totals = defaultdict(lambda: [0, 0, 0])
     teams = defaultdict(lambda: [0., 0., 0., 0.])
     last = {}
     for day, batch in groupby(sorted(matches), key=lambda m: m[0]):
         pending = []
+        updates = defaultdict(float)
         for _, div, home, away, h, a, odds in batch:
             n, hg, ag = totals[div]
             bases = ((hg + 1) / (n + 1), (ag + 1) / (n + 1))
@@ -86,14 +107,24 @@ def evaluate(matches, warmup=100, *, half_life=None, adjust=False):
                     (record[i + 2] + 10 * base) / (record[i] + 10) / base
                     for i, base in enumerate(bases)))
             pending.append((div, keys, strengths, h, a))
+            if elo:
+                model = elo_probs(ratings[div, home] - ratings[div, away] + 60)
+                result = 1 if h > a else 0.5 if h == a else 0
+                change = 20 * (result - model[0] - model[1] / 2)
+                updates[div, home] += change
+                updates[div, away] -= change
             if n < warmup or not all(math.isfinite(o) and o > 1 for o in odds):
                 continue
-            model = forecast(*(b * x * y for b, x, y in zip(bases, *strengths)))
+            if not elo:
+                rates = [b * x * y for b, x, y in zip(bases, *strengths)]
+                model = forecast(*rates, rho=rho)
             inverse = [1 / o for o in odds]
             market = [p / sum(inverse) for p in inverse]
             actual = 0 if h > a else 1 if h == a else 2
             yield day, div, home, away, model, market, actual
 
+        for team, change in updates.items():
+            ratings[team] += change
         for div, keys, strengths, h, a in pending:
             totals[div][0] += 1
             totals[div][1] += h
