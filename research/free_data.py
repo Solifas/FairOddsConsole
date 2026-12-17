@@ -1,5 +1,6 @@
 """Run a free five-season evaluation with no API key or third-party packages."""
 import math
+import sys
 import time
 import tempfile
 from pathlib import Path
@@ -36,21 +37,42 @@ def run(folder):
             path.write_text(text, encoding="utf-8")
             files.append(path)
             time.sleep(0.5)
+    compare(files)
+
+
+def compare(files):
+    """Compare each change in isolation on identical eligible fixtures."""
     matches = list(read_matches(files))
-    results = list(evaluate(matches))
-    print("Loaded", len(matches), "Scored", len(results))
-    for recent in (False, True):
-        print("2025/26" if recent else "2021/22 to 2024/25")
-        print("League N ModelLoss MarketLoss")
+    variants = {
+        "Baseline": {},
+        "Decay365": {"half_life": 365},
+        "Opponent": {"adjust": True},
+        "Combined": {"half_life": 365, "adjust": True},
+    }
+    scores = {}
+    for name, options in variants.items():
+        for day, div, home, away, model, market, y in evaluate(matches, **options):
+            row = scores.setdefault((day, div, home, away), {})
+            row[name] = -math.log(max(model[y], 1e-15))
+            row["Market"] = -math.log(market[y])
+    if not scores:
+        raise ValueError("No eligible matches")
+    print("Loaded", len(matches), "Scored", len(scores))
+    for recent in (None, False, True):
+        print("All dates" if recent is None else "2025/26+" if recent else "Before July 2025")
+        print("League N", *variants, "Market")
         for league in sorted(LEAGUES) + ["All"]:
-            pairs = [(-math.log(m[y]), -math.log(b[y]))
-                     for day, div, _, _, m, b, y in results
-                     if (day >= date(2025, 7, 1)) == recent and league in (div, "All")]
-            if not pairs:
-                raise ValueError(f"No eligible matches for {league}")
-            print(league, len(pairs), *(round(mean(v), 6) for v in zip(*pairs)))
+            rows = [row for (day, div, _, _), row in scores.items()
+                    if (recent is None or (day >= date(2025, 7, 1)) == recent)
+                    and league in (div, "All")]
+            if rows:
+                print(league, len(rows), *(round(mean(r[k] for r in rows), 6)
+                                          for k in [*variants, "Market"]))
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as temp:
-        run(Path(temp))
+    if sys.argv[1:]:
+        compare(sys.argv[1:])
+    else:
+        with tempfile.TemporaryDirectory() as temp:
+            run(Path(temp))
