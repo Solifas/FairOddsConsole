@@ -1,15 +1,23 @@
 // All calculations use unrounded probabilities. A replay never changes the model.
+function forecastFor(model, elo, dc, strength){
+  if(model === 'simple') return strength[0]
+  if(model === 'elo') return elo
+  if(model === 'dc') return dc
+  return elo.map((x,i)=>.75*x+.25*dc[i])
+}
+
 function simulate(rows, settings) {
   const bets = []
   let eligible = 0
-  for (const [day, league, home, away, elo, dc, odds, h, a] of rows) {
+  for (const [day, league, home, away, elo, dc, odds, h, a, strength] of rows) {
     if (day < settings.start || day > settings.end ||
         (settings.league && league !== settings.league)) continue
     eligible++
     const top = v => v.indexOf(Math.max(...v))
     const e = top(elo), d = top(dc)
-    const p = settings.model === 'elo' ? elo : settings.model === 'dc' ? dc :
-      elo.map((x,i) => .75*x + .25*dc[i])
+    const p = forecastFor(settings.model,elo,dc,strength)
+    if (settings.rule === 'top' && settings.model === 'simple' &&
+        p.filter(v=>v===Math.max(...p)).length>1) continue
     const edge = p.map((x,i) => x*odds[i]-1)
     const i = settings.rule === 'top' ? top(p) : top(edge)
     if (settings.rule !== 'top' && edge[i] <= .02) continue
