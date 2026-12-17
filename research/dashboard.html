@@ -40,11 +40,11 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 <header><nav><strong><i>◒</i> Fair<i>Odds</i></strong><span>2025/26 &nbsp; · &nbsp; Historical replay</span></nav></header>
 <main><div class=tabs role=tablist><button role=tab aria-selected=true id=tab-explorer>Match Explorer</button><button role=tab id=tab-teams>Team Ratings</button><button role=tab id=tab-lab>Strategy Lab</button><button role=tab id=tab-analytics>Performance Analytics</button></div><div id=explorer><h1>Match explorer</h1><p>Choose a match to see the chances of a home win, draw or away win.</p>
-<div class=grid><aside><section><div class=line><h2>Matches</h2><small id=count></small></div>
+<label>Forecast model<select id=forecast style="margin-bottom:14px"></select></label><div class=grid><aside><section><div class=line><h2>Matches</h2><small id=count></small></div>
 <select aria-label="League" id=league><option value="">All leagues</option></select>
 <input type=search placeholder="Search teams" aria-label="Search teams" id=search></section><div id=list></div></aside><article id=card></article></div>
 </div><div id=teams hidden><h1>Team ratings</h1>
-<p>Experimental strength ratings within each league. Match Explorer and Strategy Lab still use the original models.</p>
+<p>Advanced experimental ratings. For the simpler points-based model, open Match Explorer.</p>
 <section id=clubFilters><label>League<select id=clubLeague></select></label><label>Club<select id=club></select></label><label>Venue<select id=venue><option value=overall>Overall</option><option value=home>Home</option><option value=away>Away</option></select></label><label>Rating after match<select id=after></select></label></section>
 <div id=teamPanel></div></div>
 <div id=lab hidden><h1>Strategy Lab</h1><p>Replay full-time results with one simulated unit per match. Change a filter to recalculate.</p>
@@ -53,8 +53,8 @@ button:disabled{opacity:.45;cursor:default}
 <label>From<input id=start type=date value=2025-09-01 required></label>
 <label>Through<input id=end type=date value=2026-05-24 required></label>
 <label>League<select id=division><option value="">All leagues</option></select></label>
-<label>Model<select id=model><option value=blend>75% Elo + 25% Dixon–Coles</option><option value=elo>Elo</option><option value=dc>Dixon–Coles</option></select></label>
-<label>Selection rule<select id=rule><option value=edge>Original · edge over 2%</option><option value=top>Highest probability</option><option value=exclude>Original · exclude underdogs</option></select></label>
+<label>Model<select id=model><option value=simple>V1 · Team points</option><option value=blend>75% Elo + 25% Dixon–Coles</option><option value=elo>Elo</option><option value=dc>Dixon–Coles</option></select></label>
+<label>Selection rule<select id=rule><option value=edge>Original · edge over 2%</option><option selected value=top>Highest probability</option><option value=exclude>Original · exclude underdogs</option></select></label>
 <label>Full-time outcome<select id=outcome><option value="">All outcomes · 1X2</option><option value=0>1 · Home win</option><option value=1>X · Draw</option><option value=2>2 · Away win</option></select></label>
 <label>Minimum probability (%)<input type=number id=low value=0 min=0 max=100 step=any required></label>
 <label>Maximum probability (%)<input type=number id=high value=100 min=0 max=100 step=any required></label>
@@ -62,11 +62,11 @@ button:disabled{opacity:.45;cursor:default}
 <label><input type=checkbox id=agree> Only include outcomes ranked first by both Elo and Dixon–Coles</label>
 <p id=explain></p><div class=line><small id=status role=status></small><button class=primary id=analysis>View performance →</button></div></section>
 <div id=summary></div>
-<section id=ledger><h2>Selected matches</h2><p>Newest first. Select a fixture to inspect the original blended forecast.</p><div class=scroll id=records></div>
+<section id=ledger><h2>Selected matches</h2><p>Newest first. Select a fixture to inspect the selected forecast.</p><div class=scroll id=records></div>
 <div id=page class=line><button id=prev>← Previous</button><small id=range></small><button id=next>Next →</button></div></section></div>
 <div id=analytics hidden><div class=line><h1>Performance analytics</h1><button id=edit>Edit filters</button></div>
 <p id=criteria></p><div id=performance></div></div>
-<p class=note>Research only. On the full 2025/26 sample the model’s simulated return was −11.52% over 1,242 selections. A high probability does not guarantee a win. Historical results and average odds from Football-Data.</p></main>
+<p class=note>Research only. On the full 2025/26 sample the original Elo and Dixon–Coles blend’s simulated return was −11.52% over 1,242 selections. A high probability does not guarantee a win. Historical results and average odds from Football-Data.</p></main>
 <script>
 /*STRATEGY*/
 const data=/*DATA*/[], $=id=>document.getElementById(id)
@@ -103,21 +103,27 @@ document.querySelector('.item[aria-current=true]')?.removeAttribute('aria-curren
 b.setAttribute('aria-current','true')
 current=r;choice=null;shown=false;render()
 }
+$('forecast').innerHTML=$('model').innerHTML
+$('forecast').onchange=()=>{choice=null;if($('list').firstChild)render()}
 function render(){
-const [date,l,h,a,e,d,o,x,y]=current,p=e.map((v,i)=>.75*v+.25*d[i]),m=o.map(v=>1/v),sum=m.reduce((a,b)=>a+b)
+const [date,l,h,a,e,d,o,x,y,s]=current,model=$("forecast").value,p=forecastFor(model,e,d,s),m=o.map(v=>1/v),sum=m.reduce((a,b)=>a+b)
 const home=esc(name(h)),away=esc(name(a)),labels=[home+' win','Draw',away+' win'],codes=['1','X','2']
 if(choice===null)choice=p.indexOf(Math.max(...p))
 const j=choice,market=m[j]/sum
+const weight=([pts,games])=>(pts+7)/(games+5)
+const record=(title,r)=>`<div><small>${title}</small><b>${weight(r).toFixed(2)}</b><small>${r[0]} pts / ${r[1]} games</small></div>`
+const strength=model==='simple'?`<section class=panel><h2>Team strength before kickoff</h2><div class=stats>${record(home,s[1])}<div><small>Gap</small><b>${Math.abs(weight(s[1])-weight(s[2])).toFixed(2)}</b><small>Adjusted points per game</small></div>${record(away,s[2])}</div><p>${p[0]===p[2]?'Equal weights. Neither team is favoured.':(p[0]>p[2]?home:away)+' have the higher weight.'} No home advantage in V1.</p></section>`:''
+const why=model==='simple'?'Each win earns 3 points and each draw 1. To soften early results, both teams start with 7 points over 5 virtual games. Weight = (season points + 7) ÷ (games + 5). The gap maps to win, draw and loss chances using results from 2021/22 through 2024/25. Only earlier match dates count.':model==='elo'?'Elo adjusts team ratings after each result based on opponent strength.':model==='dc'?'Dixon–Coles adjusts predicted goal probabilities for low scores.':`75% × ${pct(e[j])} (Elo) + 25% × ${pct(d[j])} (Dixon–Coles) ≈ ${pct(p[j])}.`
 $('card').innerHTML=`<div class=hero><small>${leagues[l]} &nbsp; · &nbsp; ${day(date)}</small>
 <div class=clubs><div>${shirt(h)}${home}</div><span>VS</span><div>${shirt(a)}${away}</div></div></div>
-<section><div class=line><h2>Full-time result · 1X2</h2><small>Model probability</small></div>
+${strength}<section><div class=line><h2>Full-time result · 1X2</h2><small>Model probability</small></div>
 ${labels.map((label,i)=>`<button class=out aria-pressed="${i===j}"><div><strong style="font-size:14px">${codes[i]}</strong> &nbsp; ${label}<div class=bar><i style="width:${100*p[i]}%"></i></div></div><b>${pct(p[i])}</b></button>`).join('')}
 <small>Choose an outcome to see its calculation. Includes stoppage time.</small></section>
 <section class=panel><h2>${labels[j]} · ${pct(p[j])}</h2>
 <p>The model estimates this outcome in about ${Math.round(100*p[j])} of 100 similar matches.</p>
 <div class=stats><div><small>Model fair odds</small><b>${(1/p[j]).toFixed(2)}</b></div><div><small>Market odds</small><b>${o[j].toFixed(2)}</b></div><div><small>Market chance</small><b>${pct(market)}</b></div></div>
 <p>The model is ${Math.abs(100*(p[j]-market)).toFixed(1)} percentage points ${p[j]>=market?'above':'below'} the market after removing the bookmaker margin.</p>
-<details><summary>How was this calculated?</summary><p>75% × ${pct(e[j])} (Elo) + 25% × ${pct(d[j])} (Dixon–Coles) ≈ ${pct(p[j])}.</p><p>Elo updates team ratings after results. Dixon–Coles adjusts a goal model for low scores. Only results from earlier dates inform this forecast.</p><p>Fair odds are 1 divided by the model probability. Market chance uses all three average pre-closing odds, normalised to total 100%. Displayed numbers are rounded.</p></details>
+<details><summary>How was this calculated?</summary><p>${why}</p><p>Fair odds are 1 divided by the model probability. Market chance uses all three average pre-closing odds, normalised to total 100%. Displayed numbers are rounded.</p></details>
 <div class="line result"><button id=show>${shown?'Hide':'Reveal'} final score</button><span id=score aria-live=polite></span></div></section>`
 document.querySelectorAll('.out').forEach((b,i)=>b.onclick=()=>{choice=i;render();document.querySelectorAll('.out')[i].focus({preventScroll:true})})
 function reveal(){$('score').textContent=shown?x+' – '+y+' · '+nameResult():'';$('show').textContent=(shown?'Hide':'Reveal')+' final score'}
@@ -156,6 +162,7 @@ function records(){
   filter()
   const r=data.find(r=>r[0]===b.day&&r[1]===b.league&&r[2]===b.home&&r[3]===b.away)
   const target=[...$('list').children].find(node=>node.row===r)
+  $('forecast').value=$('model').value
   pick(r,target)
   choice=b.i;render();view('explorer')
   $('list').scrollTop=target.offsetTop-$('list').firstChild.offsetTop
@@ -170,7 +177,7 @@ const selectedText=id=>$(id).selectedOptions[0].textContent
 function update(){
  const start=$('start').value,end=$('end').value,low=+$('low').value,high=+$('high').value
  const rule=$('rule').value,agree=$('agree').checked
- $('explain').textContent=rule==='top'?'Select the most likely outcome, regardless of price.':'Select the largest estimated edge above 2% (probability × odds − 1). '+(rule==='exclude'?'Skip a selected team if its odds are longer than its opponent’s. Draws remain eligible.':'')
+ $('explain').textContent=rule==='top'?'Select the most likely outcome, regardless of price. V1 skips ties for first place.':'Select the largest estimated edge above 2% (probability × odds − 1). '+(rule==='exclude'?'Skip a selected team if its odds are longer than its opponent’s. Draws remain eligible.':'')
  $('ledger').hidden=true
  $('analysis').disabled=true
  $('summary').innerHTML=$('performance').innerHTML=''
