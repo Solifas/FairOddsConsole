@@ -80,7 +80,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 <header><nav><strong><i>◒</i> Fair<i>Odds</i></strong><span>Football forecasts</span></nav></header>
 <main><div class=tabs role=tablist><button role=tab aria-selected=true id=tab-upcoming>Upcoming</button><button role=tab id=tab-explorer>Match Explorer</button><button role=tab id=tab-goals>Goals Analysis</button><button role=tab id=tab-teams>Team Ratings</button><button role=tab id=tab-lab>Strategy Lab</button><button role=tab id=tab-analytics>Performance Analytics</button></div><div id=upcoming>
-<div class=uHero><small id=uInfo></small><h1>Most likely outcomes</h1><p>Highest estimated chance first. Select a match to see the full forecast. Fair odds are model estimates.</p></div>
+<div class=uHero><small id=uInfo></small><h1>Most likely outcomes</h1><p>All 16 markets considered. Select a forecast to see the full forecast. Fair odds are model estimates.</p></div>
 <section id=uFilter><label>League<select id=uLeague><option value="">All leagues</option></select></label>
 <label>Market<select id=uMarket></select></label><label>Find a team<input type=search id=uSearch placeholder="Search clubs"></label></section>
 <div id=rankBox><div id=rankTitle aria-live=polite></div>
@@ -88,7 +88,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id=rankList></div><button id=rankMore hidden></button></div>
 <h2>Fixtures by kickoff</h2>
 <div class=line><b id=uCount aria-live=polite></b><label><input type=checkbox id=uAll> Include past kickoffs</label></div>
-<details id=uMethod><summary>How to read these forecasts</summary><p>The highlighted side has the highest estimated probability. Fair odds equal 1 divided by that probability. A 50% chance means fair odds of 2.00.</p>
+<details id=uMethod><summary>How to read these forecasts</summary><p>The mixed shortlist covers five categories. Choose Every outcome for a strict ranking across all 16 markets. Selecting a forecast highlights that outcome in the fixture below. Fair odds equal 1 divided by that probability. A 50% chance means fair odds of 2.00.</p>
 <p>Full-time probabilities use prior-season and current strength, venue, recent form, scoring, defending and league rest days. Goals and double chance use a separate Poisson model, so they can disagree with full-time estimates. Neither model knows confirmed lineups or injuries.</p>
 <p>This offline snapshot hides games after the scheduled kickoff. It does not fetch new results or schedule changes. Check kickoff times with the league. Schedules from <a href="https://github.com/EdwinPuertas/soccer-scanner/tree/main/data">soccer-scanner</a> and <a href="https://ligue1.com/fr/articles/l1_article_5979-">Ligue 1</a>.</p></details>
 <div id=uCards></div></div>
