@@ -63,3 +63,42 @@ class VariantTests(unittest.TestCase):
             two = self.predictions(5, **options)
             self.assertEqual(one[:2], two[:2])
             self.assertNotEqual(one[2], two[2])
+
+
+class StepTwoTests(unittest.TestCase):
+    def test_dc_low_scores(self):
+        import math
+        base = forecast(1.5, 1)
+        dc = forecast(1.5, 1, rho=-.1)
+        self.assertAlmostEqual(sum(dc), 1)
+        self.assertAlmostEqual(dc[1]-base[1], .3*math.exp(-2.5))
+        self.assertAlmostEqual(base[0]-dc[0], base[2]-dc[2])
+        with self.assertRaises(ValueError):
+            forecast(4, 4, rho=.1)
+
+    def test_elo_symmetry(self):
+        from backtest import elo_probs
+        self.assertAlmostEqual(sum(elo_probs(100)), 1)
+        self.assertAlmostEqual(elo_probs(100)[0], elo_probs(-100)[2])
+
+    def test_elo_delays_updates_and_uses_unpriced_results(self):
+        day = date(2022, 1, 1)
+        games = [(day, "E0", "A", "B", 3, 0, [0]*3),
+                 (day, "E0", "A", "C", 1, 0, [3]*3),
+                 (day+timedelta(days=1), "E0", "A", "D", 0, 1, [3]*3)]
+        def home_probs(rows):
+            return [r[4][0] for r in evaluate(rows, warmup=0, elo=True)]
+        first, second = home_probs(games)
+        control = home_probs(games[1:])
+        self.assertEqual(first, control[0])
+        self.assertGreater(second, control[1])
+
+    def test_calibration(self):
+        from free_data import metrics, scale
+        p = [.6, .3, .1]
+        self.assertAlmostEqual(scale(p, 1)[0], .6)
+        self.assertGreater(scale(p, .9)[0], .6)
+        _, brier, ece, gap = metrics([(p, 0), (p, 1)])
+        self.assertAlmostEqual(brier, .56)
+        self.assertAlmostEqual(ece, .1)
+        self.assertAlmostEqual(gap, .1)
