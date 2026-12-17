@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>FairOdds · Match explorer</title>
+<title>FairOdds · Upcoming matches</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#132e2a;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 header{background:#092f29;color:white}nav,main{max-width:1160px;margin:auto;padding:0 24px}nav,.line,.item,.clubs,.out{display:flex;align-items:center;justify-content:space-between;gap:10px}nav{height:70px}strong{font-size:23px;letter-spacing:-1px}strong i{color:#a6f69b;font-style:normal}nav span{font-size:13px;color:#ccdfd9}
@@ -42,9 +42,30 @@ button:disabled{opacity:.45;cursor:default}
 #goalControls label{min-width:0}#goals p{font-size:14px;margin:12px 0}
 #goals details{margin-top:16px}#goals .stats div{min-width:0;overflow-wrap:anywhere}
 @media(max-width:930px){#goalControls{grid-template-columns:1fr 1fr}#goalControls label:last-child{grid-column:1/-1}#goals section{padding:12px}.tabs{flex-wrap:wrap}}
+.uHero{background:linear-gradient(110deg,#092f29,#12634e);color:white;border-radius:18px;padding:22px 26px;margin-top:20px}
+.uHero h1{margin:6px 0}.uHero small,.uHero p{color:#d3efe3;margin:0}
+#uFilter{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:14px;padding:16px 0}#uFilter label{min-width:0}
+#uAll{height:auto;width:auto;accent-color:#087351}#uMethod{margin-top:9px;font-size:13px;color:#47665d}
+.dayTitle{margin:23px 0 10px}.fixture{padding:17px 20px;margin:10px 0;display:grid;grid-template-columns:1fr 1.1fr;gap:9px 16px;align-items:center}
+.fixture details{grid-column:1/-1;min-width:0;color:#426259;font-size:13px}.fixture details p,#uMethod p{margin:10px 0}
+.fixtureTitle h2{margin:4px 0}.priceGrid{display:flex;gap:8px}
+.priceTile{flex:1;background:#f2f6f4;text-align:center;border-radius:12px;padding:9px 3px}
+.priceTile b{display:block;font-size:21px}.priceTile span{font-size:13px}
+.priceTile.lead{background:#daf6e6;color:#005f44;box-shadow:inset 0 0 0 1px #8cd6af}
+@media(max-width:970px){.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}}
+@media(max-width:730px){.fixture{grid-template-columns:minmax(0,1fr);padding:14px}#uFilter{grid-template-columns:1fr 1fr}#uFilter label:last-child{grid-column:1/-1}.uHero{padding:16px}.priceTile b{font-size:18px}.tabs button{font-size:12px}#upcoming .line{flex-wrap:wrap}}
 </style>
-<header><nav><strong><i>◒</i> Fair<i>Odds</i></strong><span>Historical replay</span></nav></header>
-<main><div class=tabs role=tablist><button role=tab aria-selected=true id=tab-explorer>Match Explorer</button><button role=tab id=tab-goals>Goals Analysis</button><button role=tab id=tab-teams>Team Ratings</button><button role=tab id=tab-lab>Strategy Lab</button><button role=tab id=tab-analytics>Performance Analytics</button></div><div id=explorer><h1>Match explorer</h1><p>2025/26 · Choose a match to see the chances of a home win, draw or away win.</p>
+<header><nav><strong><i>◒</i> Fair<i>Odds</i></strong><span>Football forecasts</span></nav></header>
+<main><div class=tabs role=tablist><button role=tab aria-selected=true id=tab-upcoming>Upcoming</button><button role=tab id=tab-explorer>Match Explorer</button><button role=tab id=tab-goals>Goals Analysis</button><button role=tab id=tab-teams>Team Ratings</button><button role=tab id=tab-lab>Strategy Lab</button><button role=tab id=tab-analytics>Performance Analytics</button></div><div id=upcoming>
+<div class=uHero><small id=uInfo></small><h1>Upcoming matches</h1><p>Model probabilities and fair decimal odds. These are estimates, not live bookmaker prices.</p></div>
+<section id=uFilter><label>League<select id=uLeague><option value="">All leagues</option></select></label>
+<label>Market<select id=uMarket></select></label><label>Find a team<input type=search id=uSearch placeholder="Search clubs"></label></section>
+<div class=line><b id=uCount aria-live=polite></b><label><input type=checkbox id=uAll> Include past kickoffs</label></div>
+<details id=uMethod><summary>How to read these forecasts</summary><p>The highlighted side has the highest estimated probability. Fair odds equal 1 divided by that probability. A 50% chance means fair odds of 2.00.</p>
+<p>Full-time probabilities use prior-season and current strength, venue, recent form, scoring, defending and league rest days. Goals and double chance use a separate Poisson model, so they can disagree with full-time estimates. Neither model knows confirmed lineups or injuries.</p>
+<p>This offline snapshot hides games after the scheduled kickoff. It does not fetch new results or schedule changes. Check kickoff times with the league. Schedules from <a href="https://github.com/EdwinPuertas/soccer-scanner/tree/main/data">soccer-scanner</a> and <a href="https://ligue1.com/fr/articles/l1_article_5979-">Ligue 1</a>.</p></details>
+<div id=uCards></div></div>
+<div id=explorer hidden><h1>Match explorer</h1><p>2025/26 · Choose a match to see the chances of a home win, draw or away win.</p>
 <label>Forecast model<select id=forecast style="margin-bottom:14px"></select></label><div class=grid><aside><section><div class=line><h2>Matches</h2><small id=count></small></div>
 <select aria-label="League" id=league><option value="">All leagues</option></select>
 <input type=search placeholder="Search teams" aria-label="Search teams" id=search></section><div id=list></div></aside><article id=card></article></div>
@@ -138,7 +159,7 @@ function nameResult(){return x===y?'Draw':name(x>y?h:a)+' won'}
 $('show').onclick=()=>{shown=!shown;reveal()};reveal()
 }
 $('search').oninput=filter;$('league').onchange=filter;filter()
-const views=['explorer','goals','teams','lab','analytics']
+const views=['upcoming','explorer','goals','teams','lab','analytics']
 function view(id){
  for(const tab of views){
    $(tab).hidden=id!==tab
@@ -223,4 +244,5 @@ $('reset').onclick=()=>{$('controls').reset();$('agree').checked=false;update()}
 update()
 /*TEAM_VIEW*/
 /*GOAL_VIEW*/
+/*UPCOMING_VIEW*/
 </script></html>
