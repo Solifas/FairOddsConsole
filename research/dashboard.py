@@ -9,6 +9,7 @@ from pathlib import Path
 
 from backtest import evaluate, read_matches
 from free_data import download
+from ratings import build_ratings
 
 
 def build(files):
@@ -28,6 +29,10 @@ def build(files):
     template = Path(__file__).with_name("dashboard.html").read_text(encoding="utf8")
     engine = Path(__file__).with_name("strategy.js").read_text(encoding="utf8")
     template = template.replace("/*STRATEGY*/", engine)
+    info, _ = build_ratings(matches)
+    view = Path(__file__).with_name("team_view.js").read_text(encoding="utf8")
+    packed = json.dumps(info, separators=(",", ":")).replace("<", r"\u003c")
+    template = template.replace("/*TEAM_VIEW*/", view.replace("/*RATINGS*/{}", packed))
     payload = json.dumps(rows, separators=(",", ":")).replace("<", r"\u003c")
     Path("FairOdds.html").write_text(template.replace("/*DATA*/[]", payload), encoding="utf8")
     print("FairOdds.html generated with", len(rows), "matches")
