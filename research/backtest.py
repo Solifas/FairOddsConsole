@@ -76,7 +76,8 @@ def decay_weight(days, half_life):
     return 2 ** (-days / half_life)
 
 
-def evaluate(matches, warmup=100, *, half_life=None, adjust=False, rho=0., elo=False):
+def evaluate(matches, warmup=100, *, half_life=None, adjust=False, rho=0., elo=False,
+             k=20, home_bonus=60, training_goals=None):
     """Optional calendar-day decay and opponent-weighted game counts.
 
     Keep raw fixture counts for eligibility. Each venue record stores two
@@ -106,11 +107,12 @@ def evaluate(matches, warmup=100, *, half_life=None, adjust=False, rho=0., elo=F
                 strengths.append(tuple(
                     (record[i + 2] + 10 * base) / (record[i] + 10) / base
                     for i, base in enumerate(bases)))
-            pending.append((div, keys, strengths, h, a))
+            history = (training_goals or {}).get((day, div, home, away), (h, a))
+            pending.append((div, keys, strengths, *history))
             if elo:
-                model = elo_probs(ratings[div, home] - ratings[div, away] + 60)
+                model = elo_probs(ratings[div, home] - ratings[div, away] + home_bonus)
                 result = 1 if h > a else 0.5 if h == a else 0
-                change = 20 * (result - model[0] - model[1] / 2)
+                change = k * (result - model[0] - model[1] / 2)
                 updates[div, home] += change
                 updates[div, away] -= change
             if n < warmup or not all(math.isfinite(o) and o > 1 for o in odds):
