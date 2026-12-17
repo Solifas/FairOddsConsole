@@ -8,18 +8,62 @@ main{padding-bottom:40px}.grid{display:grid;grid-template-columns:32% 1fr;gap:22
 .out{width:100%;border:1px solid #e0e8e3;text-align:left;margin-top:10px;padding:11px 14px}.out[aria-pressed=true]{border-color:#11845e;background:#f1fbf5}.out b{font-size:21px}.out div{flex:1}.bar{height:6px;border-radius:6px;background:#dde6e2;margin-top:7px}.bar i{display:block;background:#64857f;height:100%;border-radius:6px}.out[aria-pressed=true] i{background:#00875b}
 .panel{border-top:1px solid #e1eae5}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.stats div{background:#f3f6f4;padding:12px;border-radius:10px}.stats b{display:block;font-size:21px}summary{cursor:pointer;font-weight:650}details p,.panel p{font-size:14px;margin:9px 0}.result{margin-top:16px}#show{font-size:14px;color:#006849;font-weight:650}#score{font-weight:bold}.note{margin:20px 0;font-size:13px}#count{white-space:nowrap}
 @media(max-width:750px){.grid{display:block}aside{margin-bottom:14px}#list{max-height:163px}nav,main{padding:0 12px}h1{font-size:26px}.clubs div{font-size:15px}.stats div{padding:8px}.stats b{font-size:17px}section{padding:15px}.line{flex-wrap:wrap}.out{font-size:14px}nav span{font-size:11px}aside section{padding:12px}.item{padding:9px 14px}}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:22px;border-bottom:1px solid #cedbd4;margin-top:12px}
+.tabs button{padding:14px 0;color:#4f6660;border:0;background:none;border-bottom:3px solid transparent;border-radius:0;font-weight:650}
+.tabs button[aria-selected=true]{border-color:#00855d;color:#006444}
+#lab section,#analytics section{background:white;border:1px solid #dbe3de;border-radius:16px;margin-top:16px}
+#lab form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0}
+label{font-size:13px;font-weight:600}
+label input,label select{margin-top:4px;font-weight:400;font-size:14px;height:43px;min-width:0}
+#agree{width:auto;height:auto;accent-color:#006849}
+.primary{background:#0a513f;color:white;border:0;font-weight:600}
+.primary:hover{background:#08392f}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.metrics div{padding:16px;background:white;border:1px solid #dbe3de;border-radius:14px}
+.metrics b{display:block;font-size:25px;letter-spacing:-.7px}
+.neg{color:#ac372a}.pos{color:#06764b}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+td,th{text-align:right;padding:12px 9px;border-bottom:1px solid #e4ebe7}
+th{font-size:12px;color:#546961}td:first-child,th:first-child{text-align:left}
+.track{height:16px;width:100%;background:linear-gradient(to right,transparent 49.7%,#a2b4af 49.7% 50.3%,transparent 50.3%);min-width:104px}
+.track i{display:block;height:100%;border-radius:3px}
+#lab p,#analytics p{font-size:14px;margin:8px 0}
+#page{margin-top:12px}
+button:disabled{opacity:.45;cursor:default}
+@media(max-width:800px){#lab form,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs{gap:10px;justify-content:space-between}.tabs button{font-size:13px}.metrics b{font-size:20px}.metrics div{padding:11px}#analytics section,#lab section{padding:13px}}
 </style>
 <header><nav><strong><i>◒</i> Fair<i>Odds</i></strong><span>2025/26 &nbsp; · &nbsp; Historical replay</span></nav></header>
-<main><h1>Match explorer</h1><p>Choose a match to see the chances of a home win, draw or away win.</p>
+<main><div class=tabs role=tablist><button role=tab aria-selected=true id=tab-explorer>Match Explorer</button><button role=tab id=tab-lab>Strategy Lab</button><button role=tab id=tab-analytics>Performance Analytics</button></div><div id=explorer><h1>Match explorer</h1><p>Choose a match to see the chances of a home win, draw or away win.</p>
 <div class=grid><aside><section><div class=line><h2>Matches</h2><small id=count></small></div>
 <select aria-label="League" id=league><option value="">All leagues</option></select>
 <input type=search placeholder="Search teams" aria-label="Search teams" id=search></section><div id=list></div></aside><article id=card></article></div>
+</div><div id=lab hidden><h1>Strategy Lab</h1><p>Replay full-time results with one simulated unit per match. Change a filter to recalculate.</p>
+<section><div class=line><h2>Replay settings</h2><button id=reset>Reset filters</button></div>
+<form id=controls>
+<label>From<input id=start type=date value=2025-09-01 required></label>
+<label>Through<input id=end type=date value=2026-05-24 required></label>
+<label>League<select id=division><option value="">All leagues</option></select></label>
+<label>Model<select id=model><option value=blend>75% Elo + 25% Dixon–Coles</option><option value=elo>Elo</option><option value=dc>Dixon–Coles</option></select></label>
+<label>Selection rule<select id=rule><option value=edge>Original · edge over 2%</option><option value=top>Highest probability</option><option value=exclude>Original · exclude underdogs</option></select></label>
+<label>Full-time outcome<select id=outcome><option value="">All outcomes · 1X2</option><option value=0>1 · Home win</option><option value=1>X · Draw</option><option value=2>2 · Away win</option></select></label>
+<label>Minimum probability (%)<input type=number id=low value=0 min=0 max=100 step=any required></label>
+<label>Maximum probability (%)<input type=number id=high value=100 min=0 max=100 step=any required></label>
+</form>
+<label><input type=checkbox id=agree> Only include outcomes ranked first by both Elo and Dixon–Coles</label>
+<p id=explain></p><div class=line><small id=status role=status></small><button class=primary id=analysis>View performance →</button></div></section>
+<div id=summary></div>
+<section id=ledger><h2>Selected matches</h2><p>Newest first. Select a fixture to inspect the original blended forecast.</p><div class=scroll id=records></div>
+<div id=page class=line><button id=prev>← Previous</button><small id=range></small><button id=next>Next →</button></div></section></div>
+<div id=analytics hidden><div class=line><h1>Performance analytics</h1><button id=edit>Edit filters</button></div>
+<p id=criteria></p><div id=performance></div></div>
 <p class=note>Research only. On the full 2025/26 sample the model’s simulated return was −11.52% over 1,242 selections. A high probability does not guarantee a win. Historical results and average odds from Football-Data.</p></main>
 <script>
+/*STRATEGY*/
 const data=/*DATA*/[], $=id=>document.getElementById(id)
 const leagues={E0:'Premier League',SP1:'La Liga',D1:'Bundesliga',I1:'Serie A',F1:'Ligue 1'}
 const names={'Man City':'Manchester City','Man United':'Manchester United',"Nott'm Forest":'Nottingham Forest','Ath Madrid':'Atlético Madrid','Paris SG':'Paris Saint-Germain','Milan':'AC Milan','Ath Bilbao':'Athletic Bilbao','Ein Frankfurt':'Eintracht Frankfurt','Wolves':'Wolverhampton Wanderers'}
-const name=t=>names[t]||t,esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const name=t=>Object.hasOwn(names,t)?names[t]:t,esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const fmt=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'UTC'}),day=s=>fmt.format(new Date(s))
 const pct=p=>(100*p).toFixed(1)+'%',colors=['#bfe6fa','#fee377','#ff947e','#c6b8ff','#90efc4']
 function shirt(t){
@@ -36,7 +80,7 @@ $('count').textContent=rows.length.toLocaleString('en-GB')+' matches'
 $('list').replaceChildren()
 for(const r of rows){
 const b=document.createElement('button')
-b.className='item'
+b.row=r;b.className='item'
 b.innerHTML='<div><small>'+leagues[r[1]]+' · '+day(r[0])+'</small><b>'+esc(name(r[2]))+' vs '+esc(name(r[3]))+'</b></div><em>›</em>'
 b.onclick=()=>pick(r,b)
 $('list').append(b)
@@ -72,4 +116,86 @@ function nameResult(){return x===y?'Draw':name(x>y?h:a)+' won'}
 $('show').onclick=()=>{shown=!shown;reveal()};reveal()
 }
 $('search').oninput=filter;$('league').onchange=filter;filter()
+const views=['explorer','lab','analytics']
+function view(id){
+ for(const tab of views){
+   $(tab).hidden=id!==tab
+   $('tab-'+tab).setAttribute('aria-selected',String(id===tab))
+ }
+ window.scrollTo(0,0)
+}
+for(const tab of views)$('tab-'+tab).onclick=()=>view(tab)
+$('division').innerHTML=$('league').innerHTML
+$('analysis').onclick=()=>view('analytics')
+$('edit').onclick=()=>view('lab')
+const rate=n=>n==null?'—':n.toFixed(2)+'%'
+const money=n=>(n>0?'+':'')+(n/100).toFixed(2)
+const tone=n=>n<0?'neg':n>0?'pos':''
+const metric=(label,value,c='')=>`<div><small>${label}</small><b class="${c}">${value}</b></div>`
+const table=(head,rows)=>'<table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'
+let result,page=0
+function records(){
+ const slice=result.bets.slice(page*12,page*12+12)
+ $('records').innerHTML=table(['Fixture','Outcome','Chance','Odds','Result','Units'],slice.map(b=>{
+  const fixture=esc(name(b.home))+' vs '+esc(name(b.away))
+  return `<tr><td><button>${fixture}</button><br><small>${day(b.day)} · ${leagues[b.league]}</small></td><td>${['Home','Draw','Away'][b.i]}</td><td>${pct(b.prob)}</td><td>${b.price.toFixed(2)}</td><td>${b.won?'Won':'Lost'}</td><td class="${tone(b.pnl)}">${money(b.pnl)}</td></tr>`
+ }))
+ $('records').querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
+  const b=slice[i]
+  $('league').value=b.league
+  $('search').value=b.home
+  filter()
+  const r=data.find(r=>r[0]===b.day&&r[1]===b.league&&r[2]===b.home&&r[3]===b.away)
+  const target=[...$('list').children].find(node=>node.row===r)
+  pick(r,target)
+  choice=b.i;render();view('explorer')
+  $('list').scrollTop=target.offsetTop-$('list').firstChild.offsetTop
+ })
+ $('prev').disabled=!page
+ $('next').disabled=(page+1)*12>=result.n
+ $('range').textContent=(page*12+1)+'–'+(page*12+slice.length)+' of '+result.n
+}
+$('prev').onclick=()=>{page--;records()}
+$('next').onclick=()=>{page++;records()}
+const selectedText=id=>$(id).selectedOptions[0].textContent
+function update(){
+ const start=$('start').value,end=$('end').value,low=+$('low').value,high=+$('high').value
+ const rule=$('rule').value,agree=$('agree').checked
+ $('explain').textContent=rule==='top'?'Select the most likely outcome, regardless of price.':'Select the largest estimated edge above 2% (probability × odds − 1). '+(rule==='exclude'?'Skip a selected team if its odds are longer than its opponent’s. Draws remain eligible.':'')
+ $('ledger').hidden=true
+ $('analysis').disabled=true
+ $('summary').innerHTML=$('performance').innerHTML=''
+ $('criteria').textContent=''
+ if(!$('controls').checkValidity()||start>end||low>high){
+  $('status').textContent='Check the dates and probability limits. Use an ordered range from 0 to 100%.'
+  $('performance').textContent='Edit the filters to enter valid ranges.'
+  return
+ }
+ result=simulate(data,{start,end,low,high,rule,agree,league:$('division').value,model:$('model').value,outcome:$('outcome').value})
+ const r=result
+ $('criteria').textContent=[day(start)+' – '+day(end),...['division','model','rule','outcome'].map(selectedText),low+'–'+high+'%',agree?'Both models agree':''].filter(Boolean).join(' · ')
+ $('status').textContent=r.eligible+' fixtures evaluated · '+r.n+' selected · '+(r.eligible-r.n)+' skipped'
+ if(!r.n){
+  $('summary').textContent=$('performance').textContent='No selections. Try widening the range or changing the filters.'
+  return
+ }
+ const cards='<div class=metrics>'+metric('Selections',r.n)+metric('Wins / losses',r.wins+' / '+r.losses)+metric('Win rate',rate(r.hit))+metric('Return on stakes',rate(r.roi),tone(r.total))+'</div>'
+ $('summary').innerHTML=cards
+ $('analysis').disabled=false
+ $('ledger').hidden=false
+ r.bets.reverse();page=0;records()
+ const ci=roiInterval(r.days),max=Math.max(1,...[...r.months.values()].map(m=>Math.abs(m.pnl)))
+ const chart=table(['Month','Won','Lost','Net units','Loss ← 0 → Profit','ROI'],[...r.months].map(([date,m])=>
+ `<tr><td>${new Date(date+'-01T12:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'})}</td><td>${m.wins}</td><td>${m.n-m.wins}</td><td class="${tone(m.pnl)}">${money(m.pnl)}</td><td><div class=track><i style="background:${m.pnl<0?'#c65443':'#09805b'};margin-left:${50+Math.min(0,m.pnl)*50/max}%;width:${Math.abs(m.pnl)*50/max}%"></i></div></td><td>${rate(m.pnl/m.n)}</td></tr>`))
+ $('performance').innerHTML=cards+`<section><h2>Simulated performance</h2><div class=stats><div><small>Net units</small><b class="${tone(r.total)}">${money(r.total)}</b></div><div><small>Max drawdown</small><b>${(r.drawdown/100).toFixed(2)}</b></div><div><small>Active days</small><b>${r.days.size}</b></div></div>
+ <p><b>95% ROI interval</b> &nbsp; ${ci?ci.map(rate).join(' to '):'Requires 10 active days'}</p>
+ <p>One unit per selection at historical average odds. Drawdown is the largest drop in cumulative units from a previous peak, measured at day end.</p>
+ <details><summary>How reliable is this?</summary><p>The interval resamples active dates 2,000 times, keeping each day’s matches together. Repeated filter changes can make chance results look meaningful. This estimate does not account for that or guarantee future returns.</p></details></section>
+ <section><h2>Monthly results</h2><p>Months with selections only. Each bar shows the net change in units.</p><div class=scroll>${chart}</div></section>`
+}
+$('controls').oninput=update
+$('controls').onsubmit=e=>e.preventDefault()
+$('agree').onchange=update
+$('reset').onclick=()=>{$('controls').reset();$('agree').checked=false;update()}
+update()
 </script></html>
