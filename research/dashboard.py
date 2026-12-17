@@ -10,6 +10,7 @@ from pathlib import Path
 from backtest import evaluate, read_matches
 from free_data import download
 from ratings import build_ratings
+from strength import predict
 
 
 def build(files):
@@ -17,13 +18,14 @@ def build(files):
     if any(m[0] >= date(2026, 7, 1) for m in matches):
         raise ValueError("Reserved season")
     raw = {m[:4]: m[4:] for m in matches}
+    strengths = predict(matches)
     rows = []
     for e, d in zip(evaluate(matches, elo=True, k=40),
                     evaluate(matches, rho=-.05), strict=True):
         assert e[:4] == d[:4]
         if e[0] >= date(2025, 7, 1):
             h, a, odds = raw[e[:4]]
-            rows.append([e[0].isoformat(), *e[1:4], e[4], d[4], odds, h, a])
+            rows.append([e[0].isoformat(), *e[1:4], e[4], d[4], odds, h, a, strengths[e[:4]]])
     if not rows:
         raise ValueError("Include 2025/26 and earlier training data")
     template = Path(__file__).with_name("dashboard.html").read_text(encoding="utf8")
