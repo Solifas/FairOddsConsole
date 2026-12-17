@@ -1,0 +1,19 @@
+name: FairOdds historical validation
+on:
+  push:
+    branches: ['feature/python-backtest-20261216']
+    paths: ['.github/workflows/fairodds-baseline.yml', 'research/*.py']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research
+          sparse-checkout-cone-mode: false
+      - run: python3 -m unittest discover -s research -v
+      - run: python3 research/free_data.py
